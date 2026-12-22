@@ -1,0 +1,23 @@
+{
+  "name": "dsh-claude-any-bridge",
+  "version": "1.0.0",
+  "repository": "github:Tatakaisama/dsh-claude-any-bridge",
+  "description": "Claude Style 与 Any Background 外观兼容，支持 DS Bot 透明输入框和消息气泡。",
+  "keywords": ["dsh-plugin", "deepseek-harness", "dsh-claude-style", "dsh-any-background", "ds-bot"],
+  "type": "module",
+  "main": "index.js",
+  "exports": {
+    ".": "./index.js",
+    "./client": "./client.js",
+    "./cordis.patch.yml": "./cordis.patch.yml",
+    "./package.json": "./package.json"
+  },
+  "files": ["index.js", "client.js", "cordis.patch.yml", "README.md"],
+  "dsh": {
+    "bundle": { "patch": "./cordis.patch.yml" },
+    "client": { "inject": [], "platform": "web" }
+  },
+  "scripts": {
+    "test": "node --test test/*.test.mjs"
+  }
+}
