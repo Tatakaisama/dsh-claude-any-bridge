@@ -4,9 +4,8 @@
 
 ## 安装
 
-1. 在 DSH 中启用 dsh-claude-style 和 dsh-any-background。需要 Bot 聊天时再启用 ds-bot。
-2. 在 Claude Style 外观中关闭「主题配色」，把字体设为跟随宿主。对应的配置是 `palette: host` 和 `typeface: host`。无需修改 Any 的源文件。
-3. 在 DSH 桌面配置目录（Windows 默认是 `%USERPROFILE%\.dsh\profiles\desktop`）中，从 GitHub 安装：
+1. 在 DSH 中启用 dsh-claude-style 和 dsh-any-background。需要 Bot 聊天时再启用 ds-bot。桥接插件启用后会自动将 Claude Style 切换为跟随宿主的配色与字体（`palette: host`、`typeface: host`），无需手动修改 Claude Style 设置或 Any 的源文件。
+2. 在 DSH 桌面配置目录（Windows 默认是 `%USERPROFILE%\.dsh\profiles\desktop`）中，从 GitHub 安装：
 
    ```powershell
    pnpm add "dsh-claude-any-bridge@github:Tatakaisama/dsh-claude-any-bridge" --ignore-scripts
@@ -15,10 +14,10 @@
    如果已有离线安装包，也可以将它放入配置目录下的 `local-plugins` 文件夹，改用以下命令：
 
    ```powershell
-   pnpm add ./local-plugins/dsh-claude-any-bridge-1.0.0.tgz --ignore-scripts
+   pnpm add ./local-plugins/dsh-claude-any-bridge-1.0.1.tgz --ignore-scripts
    ```
 
-4. 在该目录的 package.json 中，将 `"dsh-claude-any-bridge"` 加入 `dsh.profile.bundles` 数组末尾一次。完全退出并重新启动 DSH。
+3. 在该目录的 package.json 中，将 `"dsh-claude-any-bridge"` 加入 `dsh.profile.bundles` 数组末尾一次。完全退出并重新启动 DSH。
 
 ## 使用
 

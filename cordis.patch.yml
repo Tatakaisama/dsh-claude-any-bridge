@@ -1,3 +1,7 @@
+- id: ui-skin-claude-style
+  config:
+    palette: host
+    typeface: host
 - insert:
     - id: dsh-claude-any-bridge
       name: dsh-claude-any-bridge

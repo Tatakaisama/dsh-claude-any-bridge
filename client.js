@@ -60,7 +60,60 @@ window.__ModuleLoader__.load({
         sheet.dataset.plugin = name
         sheet.textContent = css
         document.head.appendChild(sheet)
-        return () => sheet.remove()
+
+        const body = document.body
+        const root = document.documentElement
+        let prevPalette = null
+        let prevTypeface = null
+        let observer = null
+
+        const sync = () => {
+          if (!body || !body.hasAttribute('data-dsh-claude-style')) {
+            prevPalette = null
+            prevTypeface = null
+            return
+          }
+          const palette = body.getAttribute('data-dsh-claude-palette')
+          if (palette && palette !== 'host') {
+            prevPalette = palette
+            body.setAttribute('data-dsh-claude-palette', 'host')
+          }
+          if (root && root.hasAttribute('data-dsh-claude-palette') && root.getAttribute('data-dsh-claude-palette') !== 'host') {
+            root.setAttribute('data-dsh-claude-palette', 'host')
+          }
+          const typeface = body.getAttribute('data-dsh-claude-typeface')
+          if (typeface === 'claude') {
+            prevTypeface = typeface
+            body.setAttribute('data-dsh-claude-typeface', 'host')
+          }
+        }
+
+        if (body) {
+          sync()
+          if (typeof MutationObserver === 'function') {
+            observer = new MutationObserver(sync)
+            observer.observe(body, {
+              attributes: true,
+              attributeFilter: ['data-dsh-claude-style', 'data-dsh-claude-palette', 'data-dsh-claude-typeface']
+            })
+          }
+        }
+
+        return () => {
+          if (observer) observer.disconnect()
+          sheet.remove()
+          if (body && body.hasAttribute('data-dsh-claude-style')) {
+            if (prevPalette && body.getAttribute('data-dsh-claude-palette') === 'host') {
+              body.setAttribute('data-dsh-claude-palette', prevPalette)
+              if (root && root.getAttribute('data-dsh-claude-palette') === 'host') {
+                root.setAttribute('data-dsh-claude-palette', prevPalette)
+              }
+            }
+            if (prevTypeface && body.getAttribute('data-dsh-claude-typeface') === 'host') {
+              body.setAttribute('data-dsh-claude-typeface', prevTypeface)
+            }
+          }
+        }
       }, name)
     }
     return { name, inject: [], apply }

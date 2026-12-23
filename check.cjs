@@ -1,16 +1,19 @@
-const {readFileSync} = require("node:fs")
+const {existsSync, readFileSync} = require("node:fs")
 const path = require("node:path")
 const assert = require("node:assert/strict")
 const desktop = path.resolve(process.env.DSH_BRIDGE_PROFILE || path.join(require("node:os").homedir(),".dsh/profiles/desktop"),"node_modules")
 const yaml = require(path.join(desktop,"yaml"))
-const config = yaml.parse(readFileSync(path.resolve(desktop,"../cordis.patch.yml"),"utf8"))
+const {chromium} = require(path.join(desktop, "playwright-core"))
+const modules = process.argv[2] ? path.resolve(process.argv[2]) : desktop
+const bridgeDir = existsSync(path.join(modules, "client.js")) ? modules : path.join(modules, "dsh-claude-any-bridge")
+const config = yaml.parse(readFileSync(path.join(bridgeDir, "cordis.patch.yml"), "utf8"))
 const style = config.find(entry=>entry.id==="ui-skin-claude-style").config
 assert.equal(style.palette,"host")
 assert.equal(style.typeface,"host")
-const {chromium} = require(path.join(desktop, "playwright-core"))
-const modules = process.argv[2] || desktop
-const any = path.join(modules, "dsh-any-background/lib/client.js")
-const bridge = path.join(modules, "dsh-claude-any-bridge/client.js")
+const any = existsSync(path.join(modules, "dsh-any-background/lib/client.js"))
+  ? path.join(modules, "dsh-any-background/lib/client.js")
+  : path.join(desktop, "dsh-any-background/lib/client.js")
+const bridge = path.join(bridgeDir, "client.js")
 const claude = readFileSync(path.join(desktop, "dsh-claude-style/lib/client.js"), "utf8")
 const rules = claude.match(/body\[data-dsh-claude-style\]\[data-dsh-claude-palette=(?:claude|host)\][^{}"'\n]{0,160}\{[^{}]*\}/g)
 assert(rules.length > 10)
@@ -36,7 +39,7 @@ async function test() {
       aside{background:var(--dsw-specific-sidebar-fill)}
       html body[data-dsh-claude-style]:not([data-we-wallpaper]) main{background:var(--dsh-claude-canvas)!important}
       ${rules.join("\n")}</style>
-      <body data-dsh-claude-style data-dsh-claude-palette=host data-dsh-claude-typeface=host>
+      <body data-dsh-claude-style data-dsh-claude-palette=claude data-dsh-claude-typeface=claude>
       <div class="dsh-claude-popover-card" hidden></div>
       <div id="root"><main><aside class="mock_sidebarCol" data-pane="sidebar"></aside>
       <section data-pane="conversation"><div data-composer-card>Ask</div></section>
@@ -51,6 +54,10 @@ async function test() {
       window.bridge = plugin
       bridge.apply({effect(install){window.unmountBridge=install()}})
     })
+    assert.deepEqual(await page.evaluate(()=>[
+      document.body.getAttribute("data-dsh-claude-palette"),
+      document.body.getAttribute("data-dsh-claude-typeface")
+    ]), ["host", "host"])
     await page.addScriptTag({content:source.replace("const sectionInject = (actions) => {","window.getFace = buildFace; const sectionInject = (actions) => {")})
     await page.evaluate(()=>{
       window.cleanup=[]
@@ -178,6 +185,10 @@ async function test() {
       assert(await page.evaluate(()=>{const v=document.querySelector("video");return v.loop&&v.muted&&!v.paused}))
     }
     await page.evaluate(()=>unmountBridge())
+    assert.deepEqual(await page.evaluate(()=>[
+      document.body.getAttribute("data-dsh-claude-palette"),
+      document.body.getAttribute("data-dsh-claude-typeface")
+    ]), ["claude", "claude"])
     const off=await page.evaluate(()=>botRead())
     assert.equal(off.bg[0],"rgb(238, 238, 238)")
     assert(off.image.includes("linear-gradient"))
