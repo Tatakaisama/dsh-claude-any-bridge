@@ -14,7 +14,7 @@
    如果已有离线安装包，也可以将它放入配置目录下的 `local-plugins` 文件夹，改用以下命令：
 
    ```powershell
-   pnpm add ./local-plugins/dsh-claude-any-bridge-1.1.0.tgz --ignore-scripts
+   pnpm add ./local-plugins/dsh-claude-any-bridge-1.1.1.tgz --ignore-scripts
    ```
 
 3. 在该目录的 package.json 中，将 `"dsh-claude-any-bridge"` 加入 `dsh.profile.bundles` 数组末尾一次。完全退出并重新启动 DSH。
@@ -25,9 +25,11 @@
 
 | Any 控件 | 影响区域 |
 | --- | --- |
-| 输入框与控件 | DS Bot 和 CHAT 输入框 |
-| 卡片面板 | DS Bot 双方消息气泡、模型选择卡、Claude 弹出菜单、CHAT 用户消息 |
+| 输入框与控件 | HARNESS、CHAT 和 DS Bot 的输入框及你发出的消息气泡 |
+| 卡片面板 | DS Bot 助手回复气泡、模型选择卡、Claude 弹出菜单 |
 | 产出物/高亮内容 | CHAT 代码块 |
+
+要让用户气泡呈现毛玻璃效果，将「输入框与控件」的不透明度调低、模糊度调高。「对话文本框」控制整个对话区域。关闭壁纸后，气泡恢复原样。
 
 扁平布局中的机器人回复保持无底色。启用壁纸时，Claude 的等待行和展开的思考标题不再叠加实色背景。停用桥接插件并重启即可恢复各插件原有样式。
 

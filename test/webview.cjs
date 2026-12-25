@@ -27,7 +27,7 @@ const guest = `<!doctype html><html data-dsh-chat-presented>
 </main></div></body></html>`
 const host = `<!doctype html><html data-dsh-chat-mode="chat">
 <style>
-  :root{--dsh-any-op-input:rgba(11,22,33,.4);--dsh-any-input-blur:blur(9px);
+  :root{--dsh-any-op-input:rgba(11,22,33,.4);
     --dsh-any-op-card-1:rgba(17,18,19,.3);--dsh-any-prod-layer-1:rgba(20,21,22,.6)}
   body{margin:0}
   [data-dsh-any-background-wallpaper]{position:fixed;inset:0;background:linear-gradient(90deg,red 50%,blue 50%)}
@@ -61,6 +61,7 @@ app.whenReady().then(async () => {
     factory().apply({effect(install){ window.stopBridge = install() }})
   }}
   ${client}
+  document.documentElement.style.setProperty('--dsh-any-input-blur','blur(9px)')
   window.wp = document.querySelector('[data-dsh-any-background-wallpaper]')
   window.attach = () => new Promise(resolve => {
     window.v = document.createElement('webview')
@@ -74,7 +75,8 @@ app.whenReady().then(async () => {
   await check('body', clear)
   await check('._77cefa5', 'rgba(11, 22, 33, 0.4)')
   await check('._77cefa5', 'blur(9px)', 'backdropFilter')
-  await check('.fbb737a4', 'rgba(17, 18, 19, 0.3)')
+  await check('.fbb737a4', 'rgba(11, 22, 33, 0.4)')
+  await check('.fbb737a4', 'blur(9px)', 'backdropFilter')
   await check('.md-code-block', 'rgba(20, 21, 22, 0.6)')
   await check('.d72636e2', 'none', 'backgroundImage')
   await check('[role=dialog] .ds-markdown', white)
@@ -92,12 +94,17 @@ app.whenReady().then(async () => {
   }
   await run("document.documentElement.style.setProperty('--dsh-any-op-input','rgba(1,2,3,.8)')")
   await check('._77cefa5', 'rgba(1, 2, 3, 0.8)')
+  await check('.fbb737a4', 'rgba(1, 2, 3, 0.8)')
+  await run("document.documentElement.style.removeProperty('--dsh-any-input-blur')")
+  await check('.fbb737a4', 'none', 'backdropFilter')
+  await check('.md-code-block', 'rgba(20, 21, 22, 0.6)')
   await run("document.documentElement.dataset.dshChatMode='harness'")
   await check('body', white)
   await run("document.documentElement.dataset.dshChatMode='chat'")
   await check('body', clear)
   await run('wp.remove()')
   await check('body', white)
+  await check('.fbb737a4', white)
   await run('document.body.prepend(wp)')
   await check('body', clear)
   await inside("history.pushState({}, '', '/sign_in')")

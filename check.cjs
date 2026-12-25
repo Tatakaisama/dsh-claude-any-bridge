@@ -179,6 +179,38 @@ async function test() {
     assert(await page.evaluate(()=>!document.body.hasAttribute("data-we-wallpaper")&&!document.querySelector("[data-dsh-any-background-wallpaper]")))
     await page.evaluate(()=>face.setWpFromServer(imageURL))
     await check("restored",{0:blueTint.replace("0.62","0.25")})
+    // HARNESS renders native messages without data-bt-layout. Place one across
+    // the red/blue edge to check the backdrop itself as well as computed styles.
+    await page.addStyleTag({content:`
+      [data-message-bubble]{background:var(--dsw-specific-bubble);border-radius:16px;
+        position:fixed;left:270px;top:120px;width:260px;height:60px}
+    `})
+    await page.evaluate(()=>{
+      document.querySelector("section").insertAdjacentHTML("beforeend",`
+        <div class="native_userRow">
+          <div class="native_userStack"><div data-message-bubble class="native_bubble">Sent</div></div>
+          <span role="tooltip" class="tip_bubble">Copy</span>
+        </div>`)
+      window.nativeRead=()=>{
+        const user=getComputedStyle(document.querySelector("[data-message-bubble]"))
+        return [user.backgroundColor,user.backdropFilter,user.opacity,
+          getComputedStyle(document.querySelector(".tip_bubble")).backdropFilter]
+      }
+      face.setOps({bg:.25,sidebar:.4,input:.35,card:.6})
+      face.setBlurs({bg:0,input:0,sidebar:8,card:7})
+    })
+    await page.waitForTimeout(250)
+    const sharp=await pixel(402,150)
+    await page.evaluate(()=>face.setBlurs({bg:0,input:16,sidebar:8,card:7}))
+    await page.waitForTimeout(250)
+    const glass=await pixel(402,150)
+    console.log("HARNESS user bubble edge",sharp,glass)
+    assert(glass[0]<sharp[0]-15 && glass[2]>sharp[2]+15)
+    assert.deepEqual(await page.evaluate(()=>nativeRead()),[
+      await page.evaluate(()=>read()[2]),"blur(16px)","1","none"])
+    await page.evaluate(()=>face.setWpFromServer(null))
+    assert.equal(await page.evaluate(()=>nativeRead()[1]),"none")
+    await page.evaluate(()=>face.setWpFromServer(imageURL))
     // Load the shipped DS Bot styles after the bridge so the cascade is tested in reverse order.
     const ds = readFileSync(path.join(desktop,"ds-bot/client.js"),"utf8")
     const dsRules = ds.split(/\r?\n/).filter(s=>/^(?:\.bt-(?:bubble|ububble|ubody|q)\{|\[data-bt-composer\]\{|\[class\*="_userRow"\] \[class\*="_bubble"\],|body\[data-bt-layout=flat\] \.bt-bubble\{)/.test(s))
@@ -202,7 +234,9 @@ async function test() {
         const css=(s,p)=>getComputedStyle(document.querySelector(s),p)
         const wait="[data-dsh-claude-wait-tail]"
         return {
-          bg:[".bt-bubble",".bt-ububble",".bt-ubody",".x_bubble",".bt-q"].map(sel=>css(sel).backgroundColor),
+          bg:[".bt-bubble",".bt-q"].map(sel=>css(sel).backgroundColor),
+          sent:[".bt-ububble",".bt-ubody",".x_bubble","[data-message-bubble]"].map(sel=>
+            [css(sel).backgroundColor,css(sel).backdropFilter]),
           image:css(".x_bubble").backgroundImage, ink:css(".x_bubble").color,
           composer:css("[data-bt-composer]").backgroundColor,
           blur:css(".bt-bubble").backdropFilter,
@@ -217,6 +251,7 @@ async function test() {
     console.log("DS Bot",bot)
     assert(bot.bg.every(v=>v.endsWith(", 0.45)")))
     assert(bot.composer.endsWith(", 0.35)"))
+    for(const sent of bot.sent)assert.deepEqual(sent,[bot.composer,"blur(5px)"])
     assert.equal(bot.blur,"blur(7px)")
     assert.equal(bot.image,"none")
     assert.equal(bot.ink,"rgb(255, 255, 255)")
@@ -226,6 +261,7 @@ async function test() {
     const flat=await page.evaluate(()=>botRead())
     assert.equal(flat.bg[0],"rgba(0, 0, 0, 0)")
     assert(flat.bg[1].endsWith(", 0.6)")&&flat.composer.endsWith(", 0.7)"))
+    for(const sent of flat.sent)assert.deepEqual(sent,[flat.composer,"blur(5px)"])
     await page.evaluate(()=>{document.body.dataset.btLayout="bubble";face.setWpFromServer(null)})
     assert.equal(await page.evaluate(()=>botRead().bg[0]),"rgb(238, 238, 238)")
     await page.evaluate(()=>face.setWpFromServer(imageURL))

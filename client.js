@@ -55,11 +55,20 @@ window.__ModuleLoader__.load({
         color: var(--dsw-alias-label-primary,var(--bt-ink)) !important;
       }
 
-      /* Include DS Bot's own and host-rendered user messages. Reset the gradient
-         as well as the fill. Keep the flat reply layout and code styling intact. */
-      ${bot} :is(.bt-ububble,.bt-ubody,.bt-uhost [class*="_bubble"]),
-      ${bot}[data-bt-layout] :is([class*="_userRow"],[data-chat-flow-kind="question-reply"],
-        [data-chat-flow-kind="command-input"]) [class*="_bubble"],
+      /* Native messages carry data-message-bubble even without DS Bot. Limit
+         the fallback to bubble divs, excluding tooltip spans and bubbleWidth. */
+      ${bot} :is([data-message-bubble],.bt-ububble,.bt-ubody),
+      ${bot} :is(.bt-uhost,[class*="_userRow"],[data-question-reply],
+        [data-chat-flow-kind="question-reply"],[data-chat-flow-kind="command-input"])
+        div:is([class$="_bubble"],[class*="_bubble "]) {
+        --bt-ink: var(--dsw-alias-label-primary);
+        --bt-user-ink: var(--dsw-alias-label-primary);
+        background: var(--dsh-any-op-input,var(--dsw-specific-input-major)) !important;
+        color: var(--dsw-alias-label-primary) !important;
+        -webkit-backdrop-filter: var(--dsh-any-input-blur,none) !important;
+        backdrop-filter: var(--dsh-any-input-blur,none) !important;
+      }
+
       ${bot}:not([data-bt-layout="flat"]) .bt-bubble,
       ${bot} :is([data-bt-flow],.bt-q-inline) .bt-q {
         --bt-ink: var(--dsw-alias-label-primary);
@@ -109,18 +118,13 @@ window.__ModuleLoader__.load({
         ${content} .md-code-block-banner-wrap${outsideDialogs}::before {
           background: transparent !important;
         }
-        ${content} :is(${composer})${outsideDialogs} {
+        ${content} :is(${composer},.fbb737a4)${outsideDialogs} {
           background: ${color('--dsh-any-op-input', card)} !important;
           backdrop-filter: ${blur('--dsh-any-input-blur')} !important;
           color: ${ink} !important;
         }
         ${content} :is(${composer})${outsideDialogs} :is(textarea,div:has(textarea)) {
           background: transparent !important;
-          color: ${ink} !important;
-        }
-        ${content} .fbb737a4${outsideDialogs} {
-          background: ${card} !important;
-          backdrop-filter: ${blur('--dsh-any-blur-card-panels')} !important;
           color: ${ink} !important;
         }
         ${content} .md-code-block${outsideDialogs} {
