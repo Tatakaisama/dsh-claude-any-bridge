@@ -16,6 +16,15 @@ const guest = `<!doctype html><html data-dsh-chat-presented>
   .d72636e2 {background:linear-gradient(white,white)}
   body{margin:0}
   [data-dsh-chat-content]{height:100vh}
+  ${siteCSS ? '' : `
+    ._189b4a0{display:flex;align-items:center;position:fixed;top:50%;right:16px;height:300px;transform:translateY(-50%)}
+    ._4ce999d{position:absolute;right:0;border:1px solid transparent;overflow:hidden;max-height:100%;display:flex;flex-direction:column}
+    .ds-virtual-list{overflow:auto;max-height:inherit}
+    ._81e7b5e,.ef46fbc6{display:flex;align-items:center;flex-shrink:0}
+    ._81e7b5e{height:30px}
+    .fae5876e{flex-shrink:0}
+    @media (width < 768px){._189b4a0{display:none}}
+  `}
 </style>
 <body><div id="app"><main data-dsh-chat-content>
   <div class="fbb737a4">Question</div>
@@ -24,6 +33,19 @@ const guest = `<!doctype html><html data-dsh-chat-presented>
     <div class="_77cefa5"><textarea class="_27c9245"></textarea></div>
   </footer>
   <div role="dialog"><div class="ds-markdown">Dialog</div></div>
+  <div class="_189b4a0">
+    <div class="_6ffc3c9"></div>
+    <div class="_4ce999d _42b9b3d">
+      <div class="ds-virtual-list"><div class="ds-virtual-list-items" style="padding:15px 0 15px 24px">
+        <div class="ds-virtual-list-visible-items">
+          ${[0,1,2,3,4].map(i => `<div class="_81e7b5e ${i === 2 ? '_19d617c' : ''}">
+            <div class="_72b6158">Conversation ${i}</div>
+            <div class="ef46fbc6"><div class="fae5876e"></div></div>
+          </div>`).join('')}
+        </div>
+      </div></div>
+    </div>
+  </div>
 </main></div></body></html>`
 const host = `<!doctype html><html data-dsh-chat-mode="chat">
 <style>
@@ -80,12 +102,33 @@ app.whenReady().then(async () => {
   await check('.md-code-block', 'rgba(20, 21, 22, 0.6)')
   await check('.d72636e2', 'none', 'backgroundImage')
   await check('[role=dialog] .ds-markdown', white)
+  await check('._6ffc3c9', 'none', 'display')
+  const marks = () => inside(`Array.from(document.querySelectorAll('.fae5876e'), el => {
+    const box = el.getBoundingClientRect()
+    return [box.x, box.y, box.width, box.height].map(Math.round)
+  })`)
+  await wait(250) // Let the guest's indicator transition finish.
+  const closed = await marks()
+  console.log('CHAT rail [x, y, width, height]', closed)
+  assert.deepEqual(closed.map(([x,y,w,h]) => [x,y-closed[0][1],w,h]),
+    [0,1,2,3,4].map(i => [12,i*24,i===2?20:12,2]))
+  assert.equal(closed[2][1]+1, await inside('Math.round(innerHeight/2 - 76)'))
+  await inside(`document.querySelectorAll('._4ce999d,._72b6158').forEach(el=>el.classList.add('_7ae8ea4'))`)
+  assert.deepEqual(await marks(),closed)
+  assert(await inside(`(() => {
+    const title = document.querySelector('._72b6158').getBoundingClientRect()
+    const row = document.querySelector('._81e7b5e')
+    return title.left > 32 && title.right < innerWidth &&
+      row.contains(document.elementFromPoint(title.x+4,title.y+8))
+  })()`))
+  await inside(`document.querySelectorAll('._7ae8ea4').forEach(el=>el.classList.remove('_7ae8ea4'))`)
   await wait(200)
   for (const scheme of ['light', 'dark']) {
     await run(`document.documentElement.style.colorScheme='${scheme}'`)
     await inside(`document.body.toggleAttribute('data-ds-dark-theme', '${scheme}'==='dark')`)
     await wait(200)
     await check('.ds-markdown', scheme === 'dark' ? white : 'rgb(23, 23, 23)', 'color')
+    await check('._19d617c .fae5876e', scheme === 'dark' ? white : 'rgb(23, 23, 23)')
     const image = await owner.capturePage()
     const pixel = x => [...image.crop({ x, y: 350, width: 1, height: 1 }).toBitmap()]
     console.log(scheme, 'Webview pixels (BGRA)', pixel(100), pixel(650))
@@ -105,6 +148,25 @@ app.whenReady().then(async () => {
   await run('wp.remove()')
   await check('body', white)
   await check('.fbb737a4', white)
+  await wait(250)
+  assert.deepEqual(await marks(),closed)
+  const longList = await inside(`(() => {
+    const wrapper = document.querySelector('._4ce999d')
+    wrapper.classList.add('_490b7a1')
+    const list = wrapper.querySelector('.ds-virtual-list')
+    const items = list.querySelector('.ds-virtual-list-visible-items')
+    for (let i=0; i<45; i++) items.append(items.firstElementChild.cloneNode(true))
+    list.scrollTop = 900
+    const hit = items.children[30].querySelector('.fae5876e').getBoundingClientRect()
+    return [list.scrollTop, wrapper.getBoundingClientRect().height, Math.round(hit.left),
+      hit.top > 0 && hit.bottom < innerHeight]
+  })()`)
+  console.log('Long list [scroll, height, left, visible]', longList)
+  assert.equal(longList[0],900)
+  assert(longList[1] <= 242 && longList[2] === 12 && longList[3])
+  await run("v.style.width='680px'")
+  await check('._189b4a0','none','display')
+  await run("v.style.removeProperty('width')")
   await run('document.body.prepend(wp)')
   await check('body', clear)
   await inside("history.pushState({}, '', '/sign_in')")
@@ -122,6 +184,7 @@ app.whenReady().then(async () => {
   await check('body', clear)
   await run('stopBridge()')
   await check('body', white)
+  assert.notEqual(await css('._6ffc3c9','display'), 'none')
   console.log('Theme, navigation, wallpaper, remount and cleanup passed')
   app.exit(0)
 }).catch(error => { console.error(error); app.exit(1) })

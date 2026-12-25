@@ -1,6 +1,6 @@
 {
   "name": "dsh-claude-any-bridge",
-  "version": "1.1.1",
+  "version": "1.1.2",
   "repository": "github:Tatakaisama/dsh-claude-any-bridge",
   "description": "让 Claude Style、DS Bot 和 DeepSeek Chat 适配 Any Background 壁纸，修复 CHAT 侧栏滚动。",
   "keywords": ["dsh-plugin", "deepseek-harness", "dsh-claude-style", "dsh-any-background", "ds-bot", "dsh-deepseek-chat"],

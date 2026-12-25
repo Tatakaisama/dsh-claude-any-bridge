@@ -82,7 +82,7 @@ window.__ModuleLoader__.load({
 
     // Only resolved color and blur values cross the webview boundary. Never
     // send a wallpaper URL, host stylesheet or an arbitrary custom property.
-    function chatStyle() {
+    function chatStyle(hasWallpaper) {
       const theme = getComputedStyle(document.body)
       function read(key, pattern, fallback) {
         const value = theme.getPropertyValue(key).trim()
@@ -94,10 +94,77 @@ window.__ModuleLoader__.load({
       const card = color('--dsh-any-op-card-1', 'rgba(128,128,128,.16)')
       const ink = color('--dsw-alias-label-primary', theme.colorScheme === 'dark' ? '#fff' : '#171717')
       const scope = 'html[data-dsh-chat-presented]:not([data-dsh-chat-settings-view],[data-dsh-chat-fallback]):has([data-dsh-chat-content])'
+      const rail = scope + ' ._189b4a0'
+      const navigation = `
+        /* Center in the reading area, leaving space for the composer. */
+        ${rail} {
+          left: 11px !important; /* plus the wrapper's 1px border */
+          right: auto !important;
+          top: max(50vh - 76px, min(50vh, 132px)) !important;
+          bottom: auto !important;
+          width: 28px !important;
+          box-sizing: border-box;
+          max-height: calc(100vh - 24px);
+          transition: none !important;
+        }
+        ${rail} ._6ffc3c9 { display: none !important }
+        /* The guest virtualizes 30px rows. Scale the track to a 24px pitch
+           and restore the children so text and marks retain their proportions. */
+        ${rail} ._4ce999d {
+          left: 0 !important;
+          right: auto !important;
+          transform: scaleY(.8);
+          box-sizing: border-box;
+          border-radius: 12px;
+        }
+        ${rail} ._4ce999d:not(._7ae8ea4) {
+          width: 28px !important;
+          background: transparent !important;
+          box-shadow: none !important;
+        }
+        ${rail} ._4ce999d._7ae8ea4 {
+          width: 288px !important;
+          padding-inline: 10px;
+          margin-left: -10px;
+        }
+        ${rail} .ds-virtual-list { scrollbar-width: none; overflow-x: hidden }
+        ${rail} ._4ce999d:not(._7ae8ea4) .ds-scroll-area__gutters { visibility: hidden }
+        ${rail} .ds-virtual-list-items { padding-inline: 0 !important }
+        ${rail} ._81e7b5e {
+          width: 100%;
+          margin-inline: 0 !important;
+          justify-content: flex-start;
+          gap: 12px;
+        }
+        ${rail} ._81e7b5e:dir(rtl) { flex-direction: row-reverse }
+        ${rail} ._81e7b5e:hover { background: var(--dsw-alias-interactive-bg-hover); border-radius: 6px }
+        ${rail} ._81e7b5e > * { scale: 1 1.25 }
+        ${rail} .ef46fbc6 { order: -1; width: 20px; justify-content: left }
+        ${rail} .fae5876e {
+          width: 20px;
+          height: 2px;
+          border-radius: 2px;
+          background: ${color('--dsw-alias-border-l4', 'var(--dsw-alias-border-l4)')};
+          transform: scaleX(.6);
+          transform-origin: left;
+          transition: transform .15s, background-color .15s;
+        }
+        ${rail} ._81e7b5e:hover .fae5876e {
+          background: var(--dsw-alias-label-tertiary);
+          transform: scaleX(.9);
+        }
+        ${rail} ._81e7b5e._19d617c .fae5876e,
+        ${rail} ._81e7b5e._19d617c ._72b6158 {
+          color: ${ink};
+          transform: none;
+        }
+        ${rail} ._81e7b5e._19d617c .fae5876e { background: currentColor }
+      `
+      if (!hasWallpaper) return navigation
       const content = scope + ' [data-dsh-chat-content]'
       const composer = '._77cefa5:has(textarea),.ds-chat-input:has(textarea)'
       const outsideDialogs = ':not([role="dialog"] *, .ds-modal-content *)'
-      return `
+      return navigation + `
         ${scope}, ${scope} body, ${scope} body :has([data-dsh-chat-content]),
         ${content}, ${content} :is([data-dsh-chat-header-row],.the-header,.ds-message,
           .ds-scroll-area,.ds-scroll-area__content,.ds-markdown,
@@ -182,9 +249,7 @@ window.__ModuleLoader__.load({
       const children = new MutationObserver(schedule)
       function syncChat() {
         frame = 0
-        const active = root.dataset.dshChatMode === 'chat' &&
-          body.querySelector(':scope > [data-dsh-any-background-wallpaper]')
-        const next = active && document.getElementById('dsh-chat-website-surface')
+        const next = root.dataset.dshChatMode === 'chat' && document.getElementById('dsh-chat-website-surface')
         if (next !== surface) {
           children.disconnect()
           surface = next
@@ -198,7 +263,7 @@ window.__ModuleLoader__.load({
           allowed = url.origin === 'https://chat.deepseek.com' &&
             /^\/(?:a\/chat(?:\/s\/[a-zA-Z0-9-]+)?\/?)?$/.test(url.pathname)
         } catch { /* The guest may still be attaching. dom-ready retries. */ }
-        update(allowed ? chatStyle() : undefined)
+        update(allowed ? chatStyle(body.querySelector(':scope > [data-dsh-any-background-wallpaper]')) : undefined)
       }
       const observer = new MutationObserver(schedule)
       observer.observe(root, { attributes: true, attributeFilter: ['data-dsh-chat-mode', 'style'] })

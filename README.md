@@ -14,7 +14,7 @@
    如果已有离线安装包，也可以将它放入配置目录下的 `local-plugins` 文件夹，改用以下命令：
 
    ```powershell
-   pnpm add ./local-plugins/dsh-claude-any-bridge-1.1.1.tgz --ignore-scripts
+   pnpm add ./local-plugins/dsh-claude-any-bridge-1.1.2.tgz --ignore-scripts
    ```
 
 3. 在该目录的 package.json 中，将 `"dsh-claude-any-bridge"` 加入 `dsh.profile.bundles` 数组末尾一次。完全退出并重新启动 DSH。
@@ -37,7 +37,9 @@
 
 启用 dsh-deepseek-chat 并切换到 CHAT 后，可以在左侧对话列表中滚动到「加载更早的对话」。标题、搜索和账户栏保留原位。滚动修复不依赖壁纸开关。
 
-启用 Any 壁纸后，聊天网页透出宿主的同一张壁纸。桥接插件只在 CHAT 的官网聊天路径上向 WebView 添加样式，仅同步颜色、透明度和模糊值。壁纸图片和地址保留在宿主。切回 HARNESS、离开聊天路径、关闭壁纸或卸载桥接插件时会撤销网页样式。登录页面和外部站点保留原样。
+CHAT 的轮次导航条位于聊天区左侧，沿用 HARNESS 的短线样式，当前轮次以较长的亮线标识。悬停时列表向右展开，点击标题可跳转。窄窗口和轮次不足时沿用官网原有的隐藏规则。
+
+启用 Any 壁纸后，聊天网页透出宿主的同一张壁纸。桥接插件只在 CHAT 的官网聊天路径上向 WebView 添加样式，仅同步颜色、透明度和模糊值。壁纸图片和地址保留在宿主。关闭壁纸后保留左侧轮次导航。切回 HARNESS、离开聊天路径或卸载桥接插件时会撤销网页样式。登录页面和外部站点保留原样。
 
 适配版本为 Claude Style 0.23.5、Any Background 0.5.5、DS Bot 0.4.15 和 DeepSeek Chat 0.3.0。官网更新页面标记或类名后，部分控件可能需要重新适配。
 
