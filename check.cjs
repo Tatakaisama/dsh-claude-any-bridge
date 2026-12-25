@@ -18,9 +18,64 @@ const claude = readFileSync(path.join(desktop, "dsh-claude-style/lib/client.js")
 const rules = claude.match(/body\[data-dsh-claude-style\]\[data-dsh-claude-palette=(?:claude|host)\][^{}"'\n]{0,160}\{[^{}]*\}/g)
 assert(rules.length > 10)
 assert(rules.some(rule=>rule.includes("palette=host")))
+async function checkSidebar(browser) {
+  const source = readFileSync(path.join(desktop, "dsh-deepseek-chat/lib/client.js"), "utf8")
+  const chat = source.match(/var chatStyles = String\.raw`([\s\S]*?)`;/)[1]
+  const override = claude.match(/\{grid-template-rows:none;grid-auto-rows:max-content\}/)[0]
+  const page = await browser.newPage({viewport:{width:720,height:480}})
+  await page.setContent(`<!doctype html><html data-dsh-chat-mode="chat">
+    <style>
+      ${chat}
+      .frame {width:280px;height:90vh;display:flex;flex-direction:column}
+      .grid {display:grid;min-height:0;flex:1;grid-template-rows:8px max-content 2px max-content}
+      .seat {grid-row:4;display:flex;flex-direction:column;min-height:0}
+      [data-slot] {display:contents}
+      body[data-dsh-claude-style] .frame:not([data-sidebar-collapsed]) .grid ${override}
+    </style>
+    <body data-dsh-claude-style><div class="frame">
+      <div class="grid" data-sidebar-scrollport><div class="seat"><div data-slot="sidebar.workspaces">
+        <section class="dsh-chat-navigation">
+          <header class="dsh-chat-navigation-header">Conversations</header>
+          <div class="dsh-chat-navigation-list-area"><div class="dsh-chat-navigation-list">
+            ${'<div style="height:36px">Chat</div>'.repeat(80)}<button>Load more</button>
+          </div></div>
+        </section>
+      </div></div></div>
+      <footer>Account</footer>
+    </div></body></html>`)
+  await page.evaluate(() => {
+    window.area = document.querySelector(".dsh-chat-navigation-list-area")
+    window.__ModuleLoader__ = {load({factory}) {
+      factory().apply({effect(install){window.dispose = install()}})
+    }}
+  })
+  const metrics = () => page.evaluate(() => [area.clientHeight, area.scrollHeight, area.scrollTop,
+    document.querySelector("header").offsetTop, document.querySelector("footer").offsetTop])
+  const before = await metrics()
+  assert.equal(before[0], before[1], "reproduce clipped list before loading bridge")
+  await page.addScriptTag({path:bridge})
+  const after = await metrics()
+  assert(after[0] > 0 && after[0] < after[1])
+  await page.mouse.move(110, 180)
+  await page.mouse.wheel(0, 320)
+  await page.waitForFunction(() => area.scrollTop > 0, null, {timeout:3000})
+  const scrolled = await metrics()
+  assert.deepEqual(scrolled.slice(3), after.slice(3))
+  await page.mouse.wheel(0, 5000)
+  await page.waitForFunction(() => area.scrollTop + area.clientHeight >= area.scrollHeight - 1, null, {timeout:3000})
+  assert(await page.evaluate(() => document.querySelector("button").getBoundingClientRect().bottom <=
+    document.querySelector("footer").getBoundingClientRect().top))
+  await page.evaluate(() => {document.documentElement.dataset.dshChatMode = "harness"})
+  assert.deepEqual(await metrics(), before)
+  await page.evaluate(() => {document.documentElement.dataset.dshChatMode = "chat"; dispose()})
+  assert.deepEqual(await metrics(), before)
+  console.log("Sidebar [height, content, scrollTop, header, footer]", before, scrolled)
+  await page.close()
+}
 async function test() {
   const browser = await chromium.launch({executablePath:"C:/Program Files/Google/Chrome/Application/chrome.exe",headless:true})
   try {
+    await checkSidebar(browser)
     const page = await browser.newPage({viewport:{width:900,height:580}})
     const errors = []
     page.on("pageerror", e=>{errors.push(e.message);console.error(e.message)})

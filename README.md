@@ -1,6 +1,6 @@
 # dsh-claude-any-bridge
 
-用 Claude Style 的布局和交互，搭配 Any Background 的配色、字体和壁纸。DS Bot 可选。插件只在网页界面加载样式，不读消息、壁纸文件或账户信息，不改动其他插件。
+用 Claude Style 的布局和交互，搭配 Any Background 的配色、字体和壁纸。可选支持 DS Bot 和 DeepSeek Chat。插件不读取消息、壁纸文件或账户信息，不改动其他插件。
 
 ## 安装
 
@@ -14,7 +14,7 @@
    如果已有离线安装包，也可以将它放入配置目录下的 `local-plugins` 文件夹，改用以下命令：
 
    ```powershell
-   pnpm add ./local-plugins/dsh-claude-any-bridge-1.0.1.tgz --ignore-scripts
+   pnpm add ./local-plugins/dsh-claude-any-bridge-1.1.0.tgz --ignore-scripts
    ```
 
 3. 在该目录的 package.json 中，将 `"dsh-claude-any-bridge"` 加入 `dsh.profile.bundles` 数组末尾一次。完全退出并重新启动 DSH。
@@ -25,9 +25,22 @@
 
 | Any 控件 | 影响区域 |
 | --- | --- |
-| 输入框与控件 | DS Bot 输入框 |
-| 卡片面板 | DS Bot 双方消息气泡、模型选择卡、Claude 弹出菜单 |
+| 输入框与控件 | DS Bot 和 CHAT 输入框 |
+| 卡片面板 | DS Bot 双方消息气泡、模型选择卡、Claude 弹出菜单、CHAT 用户消息 |
+| 产出物/高亮内容 | CHAT 代码块 |
 
 扁平布局中的机器人回复保持无底色。启用壁纸时，Claude 的等待行和展开的思考标题不再叠加实色背景。停用桥接插件并重启即可恢复各插件原有样式。
 
-适配版本为 Claude Style 0.23.5、Any Background 0.5.5 和 DS Bot 0.4.15。升级后如果界面标记变化，可能需要更新桥接插件。
+## DeepSeek Chat
+
+启用 dsh-deepseek-chat 并切换到 CHAT 后，可以在左侧对话列表中滚动到「加载更早的对话」。标题、搜索和账户栏保留原位。滚动修复不依赖壁纸开关。
+
+启用 Any 壁纸后，聊天网页透出宿主的同一张壁纸。桥接插件只在 CHAT 的官网聊天路径上向 WebView 添加样式，仅同步颜色、透明度和模糊值。壁纸图片和地址保留在宿主。切回 HARNESS、离开聊天路径、关闭壁纸或卸载桥接插件时会撤销网页样式。登录页面和外部站点保留原样。
+
+适配版本为 Claude Style 0.23.5、Any Background 0.5.5、DS Bot 0.4.15 和 DeepSeek Chat 0.3.0。官网更新页面标记或类名后，部分控件可能需要重新适配。
+
+## 验证
+
+- `npm test` 检查插件加载、卸载及 Claude 配色和字体同步。
+- `node check.cjs .` 使用本地 DSH 桌面配置中的插件和 Playwright，在 Chrome 中验证长列表滚动、壁纸、主题和 DS Bot。配置目录可通过 `DSH_BRIDGE_PROFILE` 指定。
+- `electron test/webview.cjs` 在独立 Electron 中用本地模拟页面验证壁纸像素、样式同步、导航和清理。该测试不连接官网或使用登录会话。
