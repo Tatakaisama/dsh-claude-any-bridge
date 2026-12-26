@@ -174,6 +174,16 @@ async function test() {
     await check("auto dark",{0:blueTint,3:"rgb(255, 255, 255)",8:"dark"})
     await page.evaluate(()=>{face.setOps({bg:.25,sidebar:.4,input:.8,card:.5});face.setBlurs({bg:0,input:5,sidebar:8,card:0})})
     await check("sliders",{0:blueTint.replace("0.62","0.25"),4:"none",5:"blur(5px)",9:"none"})
+    const searchSettings = await page.evaluate(() => {
+      const theme = getComputedStyle(document.body)
+      return ["--dsh-any-op-input","--dsh-any-input-blur","--dsh-any-op-sidebar","--dsh-any-blur-sidebar-band"]
+        .map(key => theme.getPropertyValue(key).trim())
+    })
+    console.log("Search button and results panel", searchSettings)
+    assert.match(searchSettings[0], /,\s*0?\.8\)$/)
+    assert.equal(searchSettings[1], "blur(5px)")
+    assert.match(searchSettings[2], /,\s*0?\.4\)$/)
+    assert.equal(searchSettings[3], "blur(8px)")
     assert.deepEqual(await pixel(310,150),await pixel(402,150))
     await page.evaluate(()=>face.setWpFromServer(null))
     assert(await page.evaluate(()=>!document.body.hasAttribute("data-we-wallpaper")&&!document.querySelector("[data-dsh-any-background-wallpaper]")))

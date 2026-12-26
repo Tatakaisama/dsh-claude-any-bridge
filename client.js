@@ -164,6 +164,10 @@ window.__ModuleLoader__.load({
       const content = scope + ' [data-dsh-chat-content]'
       const composer = '._77cefa5:has(textarea),.ds-chat-input:has(textarea)'
       const outsideDialogs = ':not([role="dialog"] *, .ds-modal-content *)'
+      const input = color('--dsh-any-op-input', card)
+      const product = color('--dsh-any-prod-layer-1', card)
+      const block = content + ' .md-code-block' + outsideDialogs
+      const token = block + ' pre .token'
       return navigation + `
         ${scope}, ${scope} body, ${scope} body :has([data-dsh-chat-content]),
         ${content}, ${content} :is([data-dsh-chat-header-row],.the-header,.ds-message,
@@ -179,6 +183,11 @@ window.__ModuleLoader__.load({
         ${content} .ds-think-content .ds-markdown${outsideDialogs} {
           color: var(--dsw-alias-label-secondary) !important;
         }
+        /* The sticky thinking title paints both pseudo-elements and its
+           fading bottom edge with this variable. Leave the body alone. */
+        ${content} :is(._245c867,[style*="--collapsible-area-title-height"] > :first-child)${outsideDialogs} {
+          --dsw-alias-bg-base: transparent;
+        }
         /* The sticky input and disclaimer paint separate gradients, including
            a sibling behind the input. Keep dialogs and button fills intact. */
         ${content} :is(._871cbca,.d72636e2,._0fcaa63,.b2ab7dec,.b5264194,.f8d1e4c0,._1667ad1)${outsideDialogs},
@@ -186,21 +195,52 @@ window.__ModuleLoader__.load({
           background: transparent !important;
         }
         ${content} :is(${composer},.fbb737a4)${outsideDialogs} {
-          background: ${color('--dsh-any-op-input', card)} !important;
+          background: ${input} !important;
+        }
+        /* Keep the site's hover state on the web-page count and remove the
+           opaque rings behind its overlapping favicons. */
+        ${content} .f93f59e4${outsideDialogs} {
+          --search-sites-summary-bg-color: ${input};
+          --dsw-alias-bg-base: transparent;
+        }
+        ${content} :is(${composer},.fbb737a4,.f93f59e4)${outsideDialogs} {
           backdrop-filter: ${blur('--dsh-any-input-blur')} !important;
+          color: ${ink} !important;
+        }
+        /* Search and document previews share the sidebar shell. Paint only
+           the search panel, using Any's root mirror of the sidebar blur. */
+        ${content} :is(._233f913,.scrollable:has(> [style*="--sidebar-width"] .search-view-card__title))${outsideDialogs} {
+          background: ${color('--dsh-any-op-sidebar', card)} !important;
+          backdrop-filter: ${blur('--dsh-any-blur-sidebar-band')} !important;
+          --dsw-alias-label-tertiary: ${color('--dsw-alias-label-tertiary', 'var(--dsw-alias-label-secondary)')};
           color: ${ink} !important;
         }
         ${content} :is(${composer})${outsideDialogs} :is(textarea,div:has(textarea)) {
           background: transparent !important;
           color: ${ink} !important;
         }
-        ${content} .md-code-block${outsideDialogs} {
-          background: ${color('--dsh-any-prod-layer-1', card)} !important;
+        ${content} .ds-markdown code:not(pre *, .md-code-block *)${outsideDialogs},
+        ${block} {
+          background: ${product} !important;
+          color: ${ink} !important;
+        }
+        ${block} {
+          /* The two corner masks use currentColor, not background-color. */
+          --code-bottom-color: transparent;
           backdrop-filter: ${blur('--dsh-any-blur-prod')} !important;
         }
-        ${content} .md-code-block${outsideDialogs} :is(.md-code-block-banner-wrap,.md-code-block-banner,.md-code-block-footer,pre,pre code) {
+        ${block} :is(.md-code-block-banner-wrap,.md-code-block-banner,.md-code-block-footer,pre,pre code) {
           background: transparent !important;
         }
+        /* The site's Prism palette can be light while the host uses light
+           text on a dark wallpaper. Keep highlights tied to the host ink. */
+        ${block} :is(pre,pre code), ${token}.punctuation { color: ${ink} !important }
+        ${token}:is(.keyword,.builtin,.atrule) { color: color-mix(in srgb, ${ink} 46%, #c149c9) !important }
+        ${token}:is(.string,.char,.selector,.attr-value,.inserted) { color: color-mix(in srgb, ${ink} 46%, #42b45e) !important }
+        ${token}:is(.function,.operator,.variable,.url) { color: color-mix(in srgb, ${ink} 46%, #448aff) !important }
+        ${token}:is(.number,.boolean,.class-name,.attr-name,.constant) { color: color-mix(in srgb, ${ink} 46%, #e49a26) !important }
+        ${token}:is(.property,.tag,.symbol,.deleted) { color: color-mix(in srgb, ${ink} 46%, #ee5959) !important }
+        ${token}:is(.comment,.prolog,.doctype,.cdata) { color: var(--dsw-alias-label-secondary) !important }
       `
     }
 

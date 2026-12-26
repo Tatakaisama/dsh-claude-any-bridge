@@ -14,7 +14,7 @@
    如果已有离线安装包，也可以将它放入配置目录下的 `local-plugins` 文件夹，改用以下命令：
 
    ```powershell
-   pnpm add ./local-plugins/dsh-claude-any-bridge-1.1.2.tgz --ignore-scripts
+   pnpm add ./local-plugins/dsh-claude-any-bridge-1.1.4.tgz --ignore-scripts
    ```
 
 3. 在该目录的 package.json 中，将 `"dsh-claude-any-bridge"` 加入 `dsh.profile.bundles` 数组末尾一次。完全退出并重新启动 DSH。
@@ -25,15 +25,20 @@
 
 | Any 控件 | 影响区域 |
 | --- | --- |
-| 输入框与控件 | HARNESS、CHAT 和 DS Bot 的输入框及你发出的消息气泡 |
+| 输入框与控件 | HARNESS、CHAT 和 DS Bot 的输入框及你发出的消息气泡，CHAT 的「N 个网页」按钮 |
+| 侧边栏 | CHAT 右侧的搜索结果面板 |
 | 卡片面板 | DS Bot 助手回复气泡、模型选择卡、Claude 弹出菜单 |
-| 产出物/高亮内容 | CHAT 代码块 |
+| 产出物/高亮内容 | CHAT 正文和思考过程中的行内代码底色、代码块底色与模糊 |
 
 要让用户气泡呈现毛玻璃效果，将「输入框与控件」的不透明度调低、模糊度调高。「对话文本框」控制整个对话区域。关闭壁纸后，气泡恢复原样。
 
 扁平布局中的机器人回复保持无底色。启用壁纸时，Claude 的等待行和展开的思考标题不再叠加实色背景。停用桥接插件并重启即可恢复各插件原有样式。
 
 ## DeepSeek Chat
+
+1.1.4 让「N 个网页」按钮和搜索结果面板分别跟随「输入框与控件」和「侧边栏」的不透明度与模糊设置。
+
+1.1.3 修复了启用壁纸时行内代码的浅色底框、代码块底部两个白角和思考标题白条。代码高亮随宿主文字颜色调整。关闭壁纸后恢复官网配色。
 
 启用 dsh-deepseek-chat 并切换到 CHAT 后，可以在左侧对话列表中滚动到「加载更早的对话」。标题、搜索和账户栏保留原位。滚动修复不依赖壁纸开关。
 
